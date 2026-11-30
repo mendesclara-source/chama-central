@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cadastro de funcionário — Chama Central</title>
+<link rel="stylesheet" href="css/bootstrap.min.css">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body class="bg-light">
+
+<header class="bg-dark text-white py-3">
+  <div class="container d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <span class="fs-5 fw-semibold brand">Chama Central</span>
+    <small class="text-white-50">MarTech — Sistema interno de chamados de suporte</small>
+  </div>
+</header>
+
+<main class="container py-5">
+  <div class="card shadow-sm card-login">
+    <div class="card-body p-4">
+      <h1 class="h4 text-center mb-1">Criar cadastro</h1>
+      <p class="text-center text-muted mb-4 small">Novos cadastros recebem automaticamente o perfil <strong>Funcionário</strong></p>
+
+      <div id="alertas"></div>
+
+      <form action="cadastrar.php" method="post" autocomplete="off">
+        <div class="mb-3">
+          <label for="nome" class="form-label">Nome completo</label>
+          <input type="text" class="form-control" id="nome" name="nome" minlength="2" maxlength="100" required>
+        </div>
+        <div class="mb-3">
+          <label for="email" class="form-label">E-mail</label>
+          <input type="email" class="form-control" id="email" name="email" maxlength="150" required>
+        </div>
+        <div class="mb-3">
+          <label for="senha" class="form-label">Senha</label>
+          <input type="password" class="form-control" id="senha" name="senha" minlength="8" maxlength="72" required>
+          <div class="form-text">Mínimo de 8 caracteres.</div>
+        </div>
+        <div class="mb-3">
+          <label for="confirmar_senha" class="form-label">Confirmação de senha</label>
+          <input type="password" class="form-control" id="confirmar_senha" name="confirmar_senha" minlength="8" maxlength="72" required>
+        </div>
+        <button type="submit" class="btn btn-success w-100">Cadastrar</button>
+      </form>
+
+      <p class="text-center mt-3 mb-0 small">Já tem conta? <a href="index.html">Voltar ao login</a></p>
+    </div>
+  </div>
+</main>
+
+<footer class="text-center text-muted small py-4 rodape">
+  MarTech · Atividade Final — Desenvolvimento Full Stack 2026-2
+</footer>
+
+<script>
+// Mesmo mecanismo do index.html: mensagens fixas indexadas por código da URL (anti-XSS).
+(function () {
+  var p = new URLSearchParams(window.location.search);
+  var chave = p.has('erro') ? 'erro=' + p.get('erro') : '';
+  var mapa = {
+    'erro=campos':   ['danger',  'Preencha todos os campos corretamente.'],
+    'erro=senha':    ['danger',  'As senhas não conferem ou não atendem ao mínimo de 8 caracteres.'],
+    'erro=email':    ['warning', 'Este e-mail já está cadastrado.'],
+    'erro=cadastro': ['danger',  'Não foi possível concluir o cadastro. Tente novamente.']
+  };
+  var m = mapa[chave];
+  if (!m) { return; }
+  var caixa = document.getElementById('alertas');
+  var div = document.createElement('div');
+  div.className = 'alert alert-' + m[0] + ' alert-dismissible fade show';
+  div.setAttribute('role', 'alert');
+  div.appendChild(document.createTextNode(m[1]));
+  var botao = document.createElement('button');
+  botao.type = 'button';
+  botao.className = 'btn-close';
+  botao.setAttribute('aria-label', 'Fechar');
+  botao.addEventListener('click', function () { div.remove(); });
+  div.appendChild(botao);
+  caixa.appendChild(div);
+})();
+</script>
+
+</body>
+</html>

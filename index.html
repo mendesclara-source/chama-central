@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chama Central — Login | MarTech</title>
+<link rel="stylesheet" href="css/bootstrap.min.css">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body class="bg-light">
+
+<header class="bg-dark text-white py-3">
+  <div class="container d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <span class="fs-5 fw-semibold brand">Chama Central</span>
+    <small class="text-white-50">MarTech — Sistema interno de chamados de suporte</small>
+  </div>
+</header>
+
+<main class="container py-5">
+  <div class="card shadow-sm card-login">
+    <div class="card-body p-4">
+      <h1 class="h4 text-center mb-1">Acessar o sistema</h1>
+      <p class="text-center text-muted mb-4 small">Entre com seu e-mail corporativo</p>
+
+      <!-- Mensagens vindas do servidor exibidas por código fixo (nada é refletido da URL) -->
+      <div id="alertas"></div>
+
+      <form action="login.php" method="post" autocomplete="off">
+        <div class="mb-3">
+          <label for="email" class="form-label">E-mail</label>
+          <input type="email" class="form-control" id="email" name="email" maxlength="150" required autofocus>
+        </div>
+        <div class="mb-3">
+          <label for="senha" class="form-label">Senha</label>
+          <input type="password" class="form-control" id="senha" name="senha" maxlength="72" required>
+        </div>
+        <button type="submit" class="btn btn-primary w-100">Entrar</button>
+      </form>
+
+      <p class="text-center mt-3 mb-0 small">Ainda não tem conta? <a href="cadastro.html">Criar cadastro de funcionário</a></p>
+    </div>
+  </div>
+</main>
+
+<footer class="text-center text-muted small py-4 rodape">
+  MarTech · Atividade Final — Desenvolvimento Full Stack 2026-2
+</footer>
+
+<script>
+// Exibe alertas fixos a partir de códigos conhecidos (?erro=x / ?ok=y).
+// O valor da URL é usado APENAS como chave de busca num mapa de mensagens fixas —
+// nunca é inserido no HTML (proteção contra XSS por reflexão).
+(function () {
+  var p = new URLSearchParams(window.location.search);
+  var chave = p.has('erro') ? 'erro=' + p.get('erro') : (p.has('ok') ? 'ok=' + p.get('ok') : '');
+  var mapa = {
+    'erro=credenciais': ['danger',  'E-mail ou senha inválidos.'],
+    'erro=acesso':      ['warning', 'Faça login para acessar essa página.'],
+    'erro=campos':      ['danger',  'Preencha todos os campos corretamente.'],
+    'erro=sessao':      ['warning', 'Sua sessão foi encerrada. Entre novamente.'],
+    'ok=cadastro':      ['success', 'Cadastro realizado com sucesso! Faça login para continuar.'],
+    'ok=logout':        ['success', 'Sessão encerrada com sucesso.']
+  };
+  var m = mapa[chave];
+  if (!m) { return; }
+  var caixa = document.getElementById('alertas');
+  var div = document.createElement('div');
+  div.className = 'alert alert-' + m[0] + ' alert-dismissible fade show';
+  div.setAttribute('role', 'alert');
+  div.appendChild(document.createTextNode(m[1]));   // texto fixo do mapa
+  var botao = document.createElement('button');
+  botao.type = 'button';
+  botao.className = 'btn-close';
+  botao.setAttribute('aria-label', 'Fechar');
+  botao.addEventListener('click', function () { div.remove(); });
+  div.appendChild(botao);
+  caixa.appendChild(div);
+})();
+</script>
+
+</body>
+</html>

@@ -42,6 +42,8 @@
           <label for="confirmar_senha" class="form-label">Confirmação de senha</label>
           <input type="password" class="form-control" id="confirmar_senha" name="confirmar_senha" minlength="8" maxlength="72" required>
         </div>
+        <!-- RS07 — preenchido pelo JS com o token vindo de csrf_token.php -->
+        <input type="hidden" name="csrf_token" id="csrf_token" value="">
         <button type="submit" class="btn btn-success w-100">Cadastrar</button>
       </form>
 
@@ -63,6 +65,7 @@
     'erro=campos':   ['danger',  'Preencha todos os campos corretamente.'],
     'erro=senha':    ['danger',  'As senhas não conferem ou não atendem ao mínimo de 8 caracteres.'],
     'erro=email':    ['warning', 'Este e-mail já está cadastrado.'],
+    'erro=csrf':     ['danger',  'Falha de segurança no envio. Recarregue a página e tente novamente.'],
     'erro=cadastro': ['danger',  'Não foi possível concluir o cadastro. Tente novamente.']
   };
   var m = mapa[chave];
@@ -79,6 +82,19 @@
   botao.addEventListener('click', function () { div.remove(); });
   div.appendChild(botao);
   caixa.appendChild(div);
+})();
+</script>
+
+<script>
+// RS07 — busca o token CSRF para o formulário estático (exigido por cadastrar.php).
+(function () {
+  fetch('csrf_token.php', { credentials: 'same-origin' })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      var campo = document.getElementById('csrf_token');
+      if (campo && d.token) { campo.value = d.token; }
+    })
+    .catch(function () { /* sem rede: o POST mostrará o aviso de segurança */ });
 })();
 </script>
 

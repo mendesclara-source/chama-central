@@ -25,12 +25,12 @@ function post(string $chave): string
 }
 
 // ----------------------------------------------------------------------------
-// RS07 (complementar) — validação de origem em formulários SERVIDOS ESTATICAMENTE.
-// O index.html/cadastro.html são arquivos estáticos (decisão do aluno) e não
-// conseguem emitir token por sessão; por isso essas duas operações públicas são
-// protegidas verificando Origin/Referer (navegador sempre envia Origin em POST
-// cross-site). Requisições sem Origin/Referer não vêm de navegador — e não há
-// risco de CSRF nelas. TODA operação autenticada usa token CSRF (csrf.php).
+// RS07 (complementar) — validação de origem nos formulários SERVIDOS ESTATICAMENTE.
+// O index.html/cadastro.html são arquivos estáticos (decisão do aluno); por isso
+// o token CSRF é emitido por csrf_token.php e buscado via JS antes do POST
+// (RS07) — a checagem de Origin/Referer abaixo é uma CAMADA EXTRA de defesa.
+// Requisições sem Origin/Referer não vêm de navegador — e não há risco de CSRF
+// nelas. Toda operação autenticada usa token CSRF (csrf.php).
 // ----------------------------------------------------------------------------
 function origemPermitida(): bool
 {

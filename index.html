@@ -34,6 +34,8 @@
           <label for="senha" class="form-label">Senha</label>
           <input type="password" class="form-control" id="senha" name="senha" maxlength="72" required>
         </div>
+        <!-- RS07 — preenchido pelo JS com o token vindo de csrf_token.php -->
+        <input type="hidden" name="csrf_token" id="csrf_token" value="">
         <button type="submit" class="btn btn-primary w-100">Entrar</button>
       </form>
 
@@ -58,6 +60,7 @@
     'erro=acesso':      ['warning', 'Faça login para acessar essa página.'],
     'erro=campos':      ['danger',  'Preencha todos os campos corretamente.'],
     'erro=sessao':      ['warning', 'Sua sessão foi encerrada. Entre novamente.'],
+    'erro=csrf':        ['danger',  'Falha de segurança no envio. Recarregue a página e tente novamente.'],
     'ok=cadastro':      ['success', 'Cadastro realizado com sucesso! Faça login para continuar.'],
     'ok=logout':        ['success', 'Sessão encerrada com sucesso.']
   };
@@ -75,6 +78,20 @@
   botao.addEventListener('click', function () { div.remove(); });
   div.appendChild(botao);
   caixa.appendChild(div);
+})();
+</script>
+
+<script>
+// RS07 — busca o token CSRF para o formulário estático (exigido por login.php).
+// Mesma origem: o navegador bloqueia a leitura da resposta se vier de outro site.
+(function () {
+  fetch('csrf_token.php', { credentials: 'same-origin' })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      var campo = document.getElementById('csrf_token');
+      if (campo && d.token) { campo.value = d.token; }
+    })
+    .catch(function () { /* sem rede: o POST mostrará o aviso de segurança */ });
 })();
 </script>
 

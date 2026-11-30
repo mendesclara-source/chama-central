@@ -84,7 +84,7 @@ require __DIR__ . '/includes/cabecalho.php';
               <?= csrfCampo() ?>
               <input type="hidden" name="id" value="<?= (int) $c['id'] ?>">
               <button type="submit" class="btn btn-outline-danger btn-sm"
-                      onclick="return confirm('Excluir o chamado &quot;<?= e(addslashes($c['titulo'])) ?>&quot;?')">Excluir</button>
+                      onclick="return confirm('Excluir o chamado #<?= (int) $c['id'] ?>?')">Excluir</button>
             </form>
           </td>
         </tr>

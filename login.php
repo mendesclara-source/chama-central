@@ -17,6 +17,11 @@ if (!origemPermitida()) {
     respostaErro(403, 'Origem inválida', 'Requisição bloqueada por segurança.');
 }
 
+// RS07 — exige token CSRF no login (buscado pelo JS do index.html em csrf_token.php)
+if (!csrfValido()) {
+    redirecionar('index.html?erro=csrf');
+}
+
 $email = post('email');
 $senha = (string) ($_POST['senha'] ?? '');
 

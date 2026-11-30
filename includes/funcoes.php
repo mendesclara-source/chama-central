@@ -86,3 +86,95 @@ function respostaErro(int $codigo, string $titulo, string $mensagem): void
 HTML;
     exit;
 }
+
+// ----------------------------------------------------------------------------
+// Helpers de apresentação dos valores do banco (RF03, RF04, RF05)
+// ----------------------------------------------------------------------------
+
+// Rótulo em português para os status (valores do ENUM do banco)
+function rotuloStatus(string $status): string
+{
+    return match ($status) {
+        'pendente'      => 'Pendente',
+        'em_atendimento' => 'Em atendimento',
+        'resolvido'     => 'Resolvido',
+        default         => ucfirst(str_replace('_', ' ', $status)),
+    };
+}
+
+// Classe Bootstrap do badge de status
+function classeStatus(string $status): string
+{
+    return match ($status) {
+        'pendente'      => 'bg-warning text-dark',
+        'em_atendimento' => 'bg-primary',
+        'resolvido'     => 'bg-success',
+        default         => 'bg-secondary',
+    };
+}
+
+// Rótulo em português para as prioridades
+function rotuloPrioridade(string $prioridade): string
+{
+    return match ($prioridade) {
+        'baixa'  => 'Baixa',
+        'media'  => 'Média',
+        'alta'   => 'Alta',
+        default  => ucfirst($prioridade),
+    };
+}
+
+// Classe Bootstrap do badge de prioridade
+function classePrioridade(string $prioridade): string
+{
+    return match ($prioridade) {
+        'baixa' => 'bg-success',
+        'media' => 'bg-warning text-dark',
+        'alta'  => 'bg-danger',
+        default => 'bg-secondary',
+    };
+}
+
+// Rótulo em português para as categorias
+function rotuloCategoria(string $categoria): string
+{
+    return match ($categoria) {
+        'hardware' => 'Hardware',
+        'software' => 'Software',
+        'rede'     => 'Rede',
+        'outros'   => 'Outros',
+        default    => ucfirst($categoria),
+    };
+}
+
+// RF04 — fluxo obrigatório: Pendente → Em atendimento → Resolvido
+// Devolve a PRÓXIMA etapa permitida (null quando já está em Resolvido)
+function proximaEtapa(string $atual): ?string
+{
+    return match ($atual) {
+        'pendente'       => 'em_atendimento',
+        'em_atendimento' => 'resolvido',
+        default          => null,
+    };
+}
+
+// Mensagens de aviso por CÓDIGO FIXO (o valor da URL nunca é impresso — anti-XSS)
+function mensagemFlash(): ?array
+{
+    $codigo = (string) ($_GET['aviso'] ?? '');
+    $mapa = [
+        'ok_novo'             => ['success', 'Chamado aberto com sucesso — ele nasceu com status Pendente.'],
+        'ok_editado'          => ['success', 'Chamado atualizado com sucesso.'],
+        'ok_excluido'         => ['success', 'Chamado excluído.'],
+        'ok_acao'             => ['success', 'Chamado atualizado pelo administrador.'],
+        'erro_nao_encontrado' => ['warning', 'Chamado não encontrado.'],
+    ];
+    return $mapa[$codigo] ?? null;
+}
+
+// Data do banco no padrão brasileiro
+function formatarData(string $data): string
+{
+    $ts = strtotime($data);
+    return $ts !== false ? date('d/m/Y \à\s H:i', $ts) : $data;
+}

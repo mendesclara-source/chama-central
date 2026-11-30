@@ -2,58 +2,135 @@
 declare(strict_types=1);
 
 // ----------------------------------------------------------------------------
-// Painel de acompanhamento (RF05) — página privada
-// RS02 validação de sessão · RS03 perfil · RS05 escape na saída
-// Na Etapa 4 este painel recebe os indicadores dinâmicos do banco.
+// RF05 — Painel de acompanhamento: indicadores calculados DINAMICAMENTE a
+// partir do banco, respeitando as permissões do perfil autenticado.
+// Funcionário: apenas os SEUS chamados | Administrador: TODOS.
+// RS02 (sessão) · RS03 (perfil) · RS05 (escape na saída)
 // ----------------------------------------------------------------------------
 
 require_once __DIR__ . '/includes/config.php';
 require_once __DIR__ . '/includes/auth.php';
 
-exigeLogin(); // RS02 — sem sessão autenticada não há acesso
+exigeLogin(); // RS02
 
-$nome = $_SESSION['nome'] ?? '';
-$perfil = $_SESSION['perfil'] ?? '';
+$perfil = (string) ($_SESSION['perfil'] ?? '');
 $eAdmin = $perfil === 'administrador';
-$rotuloPerfil = $eAdmin ? 'Administrador' : 'Funcionário';
-$classeBadge = $eAdmin ? 'bg-danger' : 'bg-primary';
+
+// --- Contagens por status (GROUP BY dinâmico) ---
+$contagens = ['pendente' => 0, 'em_atendimento' => 0, 'resolvido' => 0];
+if ($eAdmin) {
+    $stmt = db()->query('SELECT `status`, COUNT(*) AS `qtd` FROM `tickets` GROUP BY `status`');
+} else {
+    $stmt = db()->prepare('SELECT `status`, COUNT(*) AS `qtd` FROM `tickets` WHERE `user_id` = ? GROUP BY `status`');
+    $stmt->execute([(int) $_SESSION['user_id']]);
+}
+foreach ($stmt->fetchAll() as $linha) {
+    if (array_key_exists($linha['status'], $contagens)) {
+        $contagens[$linha['status']] = (int) $linha['qtd'];
+    }
+}
+
+// --- Últimos chamados para a tabela do painel ---
+if ($eAdmin) {
+    $recentes = db()->query(
+        'SELECT t.`id`, t.`titulo`, t.`prioridade`, t.`status`, u.`nome` AS `autor`
+           FROM `tickets` t
+           INNER JOIN `users` u ON u.`id` = t.`user_id`
+          ORDER BY t.`created_at` DESC, t.`id` DESC
+          LIMIT 5'
+    )->fetchAll();
+} else {
+    $stmt = db()->prepare(
+        'SELECT t.`id`, t.`titulo`, t.`prioridade`, t.`status`
+           FROM `tickets` t
+          WHERE t.`user_id` = ?
+          ORDER BY t.`created_at` DESC, t.`id` DESC
+          LIMIT 5'
+    );
+    $stmt->execute([(int) $_SESSION['user_id']]);
+    $recentes = $stmt->fetchAll();
+}
+
+$titulo = 'Painel';
+require __DIR__ . '/includes/cabecalho.php';
 ?>
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Painel — Chama Central</title>
-<link rel="stylesheet" href="css/bootstrap.min.css">
-<link rel="stylesheet" href="css/estilo.css">
-</head>
-<body class="bg-light">
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h1 class="h4 mb-0">Bem-vindo(a), <?= e($_SESSION['nome'] ?? '') ?>!</h1>
+    <span class="badge <?= $eAdmin ? 'bg-danger' : 'bg-primary' ?>"><?= $eAdmin ? 'Administrador' : 'Funcionário' ?></span>
+  </div>
 
-<header class="navbar navbar-expand navbar-dark bg-dark px-3">
-  <span class="navbar-brand mb-0 h1 fs-5 brand">Chama Central <small class="fw-normal text-white-50">| MarTech</small></span>
-  <form action="logout.php" method="post" class="d-flex align-items-center gap-2">
-    <?= csrfCampo() ?>
-    <span class="text-white-50 small d-none d-sm-inline"><?= e($nome) ?></span>
-    <button type="submit" class="btn btn-outline-light btn-sm">Sair</button>
-  </form>
-</header>
-
-<main class="container py-4">
-  <h1 class="h4 mb-3">Bem-vindo(a), <?= e($nome) ?>!</h1>
-  <p class="mb-4">
-    Perfil: <span class="badge <?= $classeBadge ?>"><?= $rotuloPerfil ?></span>
-    <span class="text-muted small ms-2">Sessão iniciada com ID regenerado (RS08)</span>
+  <p class="text-muted">
+    Indicadores em tempo real do banco <strong>chama_central</strong> —
+    visão de <strong><?= $eAdmin ? 'todos os chamados da empresa' : 'somente os seus chamados' ?></strong>.
   </p>
 
-  <div class="alert alert-info">
-    Os indicadores do painel (pendentes, em atendimento, resolvidos) serão
-    carregados do banco na próxima etapa — <strong>Funcionalidade e CRUD</strong>.
+  <!-- Cards com os indicadores (RF05) -->
+  <div class="row g-3 mb-4">
+    <div class="col-12 col-md-4">
+      <div class="card shadow-sm border-warning">
+        <div class="card-body">
+          <p class="mb-0 text-muted small text-uppercase">Pendentes</p>
+          <p class="fs-2 fw-bold mb-0"><span class="indicador" data-rotulo="pendentes"><?= $contagens['pendente'] ?></span></p>
+          <span class="badge bg-warning text-dark">Pendente</span>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-md-4">
+      <div class="card shadow-sm border-primary">
+        <div class="card-body">
+          <p class="mb-0 text-muted small text-uppercase">Em atendimento</p>
+          <p class="fs-2 fw-bold mb-0"><span class="indicador" data-rotulo="em_atendimento"><?= $contagens['em_atendimento'] ?></span></p>
+          <span class="badge bg-primary">Em atendimento</span>
+        </div>
+      </div>
+    </div>
+    <div class="col-12 col-md-4">
+      <div class="card shadow-sm border-success">
+        <div class="card-body">
+          <p class="mb-0 text-muted small text-uppercase">Resolvidos</p>
+          <p class="fs-2 fw-bold mb-0"><span class="indicador" data-rotulo="resolvidos"><?= $contagens['resolvido'] ?></span></p>
+          <span class="badge bg-success">Resolvido</span>
+        </div>
+      </div>
+    </div>
   </div>
-</main>
 
-<footer class="text-center text-muted small py-4 rodape">
-  MarTech · Atividade Final — Desenvolvimento Full Stack 2026-2
-</footer>
+  <h2 class="h5 mb-3">Últimos chamados</h2>
+<?php if (!$recentes): ?>
+  <div class="alert alert-secondary">Nenhum chamado registrado até o momento.</div>
+<?php else: ?>
+  <div class="table-responsive">
+    <table class="table table-striped table-hover bg-white shadow-sm">
+      <thead class="table-dark">
+        <tr>
+          <th>Chamado</th>
+<?php if ($eAdmin): ?>
+          <th>Autor</th>
+<?php endif; ?>
+          <th>Prioridade</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+<?php foreach ($recentes as $c): ?>
+        <tr>
+          <td><a href="chamado_detalhe.php?id=<?= (int) $c['id'] ?>"><?= e($c['titulo']) ?></a></td>
+<?php if ($eAdmin): ?>
+          <td><?= e($c['autor']) ?></td>
+<?php endif; ?>
+          <td><span class="badge <?= classePrioridade($c['prioridade']) ?>"><?= rotuloPrioridade($c['prioridade']) ?></span></td>
+          <td><span class="badge <?= classeStatus($c['status']) ?>"><?= rotuloStatus($c['status']) ?></span></td>
+        </tr>
+<?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+<?php endif; ?>
 
-</body>
-</html>
+<?php if (!$eAdmin): ?>
+  <a class="btn btn-success" href="chamado_novo.php">Abrir novo chamado</a>
+<?php else: ?>
+  <a class="btn btn-outline-primary" href="chamados.php">Ver todos os chamados</a>
+<?php endif; ?>
+
+<?php require __DIR__ . '/includes/rodape.php';

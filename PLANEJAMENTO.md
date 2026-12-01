@@ -96,6 +96,7 @@ Atividade final/
 ├── login.php               # Autentica, regenera ID da sessão, redireciona por perfil
 ├── logout.php              # Encerra a sessão (POST + CSRF)
 ├── cadastrar.php           # Valida e grava usuário (perfil sempre "funcionario")
+├── csrf_token.php          # Emite o token CSRF para os formulários estáticos (RS07)
 ├── painel.php              # RF05 — indicadores dinâmicos por perfil
 ├── chamados.php            # Lista: funcionário = os seus; admin = todos
 ├── chamado_novo.php        # Abre chamado (funcionário)
@@ -104,12 +105,15 @@ Atividade final/
 ├── chamado_excluir.php     # Exclui (POST + CSRF + dono/admin)
 ├── chamado_acoes.php       # Admin: altera status e registra resposta (POST + CSRF)
 ├── includes/
-│   ├── config.php          # PDO (conexão), constantes, início seguro da sessão
+│   ├── config.php          # PDO (conexão), sessão segura, headers, handler de erros
 │   ├── auth.php            # exigeLogin() e exigePerfil() — verificações de permissão
 │   ├── csrf.php            # geração e validação (hash_equals) do token CSRF
-│   └── funcoes.php         # e() escape anti-XSS, validações e formatadores
+│   ├── funcoes.php         # e() escape anti-XSS, validações e formatadores
+│   ├── cabecalho.php       # Topo HTML compartilhado (dados sempre escapados)
+│   └── rodape.php          # Rodapé HTML compartilhado
 ├── css/
-│   └── bootstrap.min.css   # Bootstrap 5 local (estilização)
+│   ├── bootstrap.min.css   # Bootstrap 5 local (estilização)
+│   └── estilo.css          # Estilos do projeto
 ├── db/
 │   ├── schema.sql          # Criação das tabelas
 │   └── seed.sql            # Roberto/Carlos/Mariana + chamados fictícios
@@ -194,7 +198,7 @@ Relação **1:N**: um usuário possui vários chamados.
 | Decisão | Justificativa | Origem |
 |---|---|---|
 | MySQL via PDO | Exigido por RS04; enunciado cita “PHP e MySQL”; disponível no XAMPP | Aluno aprovou |
-| Formulários clássicos no `index.html` | Simples, sem JS obrigatório, demonstra processamento real no back-end | Aluno aprovou |
+| Formulários clássicos no `index.html` | Simples, demonstra processamento real no back-end; JS mínimo **apenas** para buscar o token CSRF em `csrf_token.php` (correção F1 da auditoria — ver `SEGURANCA.md` §4.1) | Aluno aprovou |
 | Bootstrap 5 local, só CSS | Estilização offline garantida; sem componentes JS que possam dar falsa sensação de segurança | Aluno aprovou |
 | Arquivos na pasta original + link no `htdocs` | Mantém o projeto onde o aluno sempre trabalhou e permite servir pelo Apache | Aluno aprovou |
 | PHP puro com `includes/` | Separação de responsabilidades (config/autenticação/CSRF/utilitários) sem framework | Restrição do aluno |
